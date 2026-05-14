@@ -33,7 +33,7 @@ def lambda_handler(event, context):
     log({
         'level': 'INFO',
         'service': 'salva-pedido',
-        'message': 'Inserindo pedido',
+        'message': 'Salvando pedido',
         'correlationId': correlation_id,
         'id': pedido['id']
     })
@@ -62,7 +62,7 @@ def lambda_handler(event, context):
     return {
         'statusCode': 201,
         'body': json.dumps({
-            'message': 'Pedido criado',
+            'message': 'Pedido salvo',
             'pedido': event_message
         })
     }
