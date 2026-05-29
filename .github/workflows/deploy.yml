@@ -45,8 +45,8 @@ jobs:
 
       - name: Zip Lambda get orders
         run: |
-          cd lambdas/process_order
-          zip -r process-order.zip .
+          cd lambdas/get_orders
+          zip -r get-orders.zip .
 
       - name: Deploy Lambda get orders
         run: |
