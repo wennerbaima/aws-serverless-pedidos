@@ -21,13 +21,35 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-      - name: Zip Lambda
+      - name: Zip Lambda create order
         run: |
-          cd lambdas/salva_pedido
-          zip -r salva-pedido.zip .
+          cd lambdas/create_order
+          zip -r create-order.zip .
 
-      - name: Deploy Lambda
+      - name: Deploy Lambda create order
         run: |
           aws lambda update-function-code \
-            --function-name salva-pedido \
-            --zip-file fileb://lambdas/salva_pedido/salva-pedido.zip
+            --function-name create-order \
+            --zip-file fileb://lambdas/create_order/create-order.zip
+
+      - name: Zip Lambda process order
+        run: |
+          cd lambdas/process_order
+          zip -r process-order.zip .
+
+      - name: Deploy Lambda process order
+        run: |
+          aws lambda update-function-code \
+            --function-name process-order \
+            --zip-file fileb://lambdas/process_order/process-order.zip
+
+      - name: Zip Lambda get orders
+        run: |
+          cd lambdas/process_order
+          zip -r process-order.zip .
+
+      - name: Deploy Lambda get orders
+        run: |
+          aws lambda update-function-code \
+            --function-name get-orders \
+            --zip-file fileb://lambdas/get_orders/get-orders.zip

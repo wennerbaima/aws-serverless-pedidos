@@ -1,4 +1,4 @@
-# 🛒 # AWS Serverless Pedidos
+# 🛒 # aws-serverless-orders
 
 Sistema serverless para processamento de pedidos utilizando arquitetura orientada a eventos na AWS.
 
@@ -19,37 +19,12 @@ O projeto demonstra integração entre múltiplos serviços AWS utilizando boas 
 
 # 📌 Visão Geral
 
-Este projeto implementa um fluxo completo de processamento de pedidos utilizando:
-
-- Amazon API Gateway
-- AWS Lambda
-- Amazon DynamoDB
-- Amazon SNS
-- Amazon SQS
-- Dead Letter Queue (DLQ)
-- CloudWatch Logs
-- GitHub Actions (CI/CD)
-
-Fluxo principal:
-
-1. Cliente envia pedido via API REST
-2. Lambda `salva-pedido` persiste dados no DynamoDB
-3. Evento é publicado no SNS
-4. SNS distribui mensagem para fila SQS
-5. Lambda `processa-pedido` consome e processa mensagens
-6. Em caso de falha, mensagens são redirecionadas para DLQ
-7. Logs estruturados permitem rastreamento completo da requisição
-
----
-
-# 🏗️ Arquitetura Event-Driven
-
 ```text
 Client
    |
 API Gateway
    |
-Lambda (salva-pedido)
+Lambda (create-order)
    |
 DynamoDB
    |
@@ -57,10 +32,18 @@ SNS Topic
    |
 SQS Queue
    |
-Lambda (processa-pedido)
+Lambda (process-order)
    |
 DLQ
 ```
+
+1. Cliente envia pedido via API REST
+2. Lambda `create-order` persiste dados no DynamoDB
+3. Evento é publicado no SNS
+4. SNS distribui mensagem para fila SQS
+5. Lambda `process-order` consome e processa mensagens
+6. Em caso de falha, mensagens são redirecionadas para DLQ
+7. Logs estruturados permitem rastreamento completo da requisição
 
 ---
 
@@ -74,38 +57,18 @@ DLQ
 - Amazon CloudWatch
 - AWS IAM
 - GitHub Actions
-- Python 3.14
+- Python 3.13
 
 ---
 
 # ✨ Funcionalidades
 
-## ✅ Criação de pedidos
+## ✅ Arquitetura orientada a eventos
 
-Endpoint:
-```http
-POST /salva-pedido
-```
-
-Payload:
-
-```json
-{
-  "customer": "Wenner",
-  "value": 150.00
-}
-```
-
----
-
-## ✅ Consulta de pedidos
-
-Endpoint:
-```http
-GET /lista-pedidos
-```
-
-Retorna pedidos armazenados no DynamoDB.
+Utilização de:
+- SNS para fan-out
+- SQS para desacoplamento
+- processamento assíncrono
 
 ---
 
@@ -114,17 +77,8 @@ Retorna pedidos armazenados no DynamoDB.
 Pedidos são armazenados na tabela DynamoDB:
 
 ```text
-pedidos
+orders
 ```
-
----
-
-## ✅ Arquitetura orientada a eventos
-
-Utilização de:
-- SNS para fan-out
-- SQS para desacoplamento
-- processamento assíncrono
 
 ---
 
@@ -141,11 +95,10 @@ orders-dlq
 ## ✅ Observabilidade
 
 Logs estruturados em JSON contendo:
-- correlationId
-- id
-- service
-- timestamp
 - log level
+- service
+- correlationId
+- orderId
 
 Exemplo:
 
@@ -155,7 +108,7 @@ Exemplo:
   "service": "process-order",
   "message": "Processing order",
   "correlationId": "abc123",
-  "id": "xyz789"
+  "orderId": "xyz789"
 }
 ```
 
@@ -198,36 +151,78 @@ Workflow:
 # 📂 Estrutura do Projeto
 
 ```text
-aws-serverless-pedidos/
-│
-├── architecture/
-│   └── aws-architecture.png
-│
-├── screenshots/
-│   ├── api-gateway.png
-│   ├── lambda-salva-pedido.png
-│   ├── lambda-processa-pedido.png
-│   ├── dynamodb-pedidos.png
-│   ├── sqs-queue.png
-│   ├── dlq.png
-│   ├── cloudwatch-logs.png
-│   └── github-actions.png
-│
-├── lambdas/
-│   ├── salva_pedido/
-│   │   └── lambda_function.py
-│   │
-│   ├── processa_pedido/
-│   │   └── lambda_function.py
-│   │
-│   └── lista_pedidos/
-│       └── lambda_function.py
+aws-serverless-orders/
 │
 ├── .github/
 │   └── workflows/
 │       └── deploy.yml
 │
+├── architecture/
+│   └── aws-architecture.png
+│
+│
+├── lambdas/
+│   ├── create_order/
+│   │   └── lambda_function.py
+│   │
+│   ├── process_order/
+│   │   └── lambda_function.py
+│   │
+│   └── get_orders/
+│       └── lambda_function.py
+│
+├── screenshots/
+│   ├── api-gateway.png
+│   ├── lambda-create-order.png
+│   ├── lambda-process-order.png
+│   ├── dynamodb.png
+│   └── cloudwatch.png
+│
 └── README.md
+```
+
+---
+
+# ✨ Endpoints
+
+## ✅ Criar Pedido
+
+Endpoint:
+```http
+POST /create-order
+```
+
+Payload:
+
+```json
+{
+  "customer": "Wenner",
+  "value": 100.00
+}
+```
+
+---
+
+## ✅ Listar Pedidos
+
+Endpoint:
+```http
+GET /get-orders
+```
+
+Resposta:
+
+```json
+[
+  {
+    "customer": "Wenner",
+    "value": 100.00
+  },
+  {
+    "customer": "Wenner2",
+    "value": 200.00
+  }
+]
 ```
 
 ---
@@ -240,45 +235,27 @@ aws-serverless-pedidos/
 
 ---
 
-## Lambda Salva Pedido
+## Lambda Create Order
 
-![Lambda Create Order](screenshots/lambda-salva-pedido.png)
+![Lambda Create Order](screenshots/lambda-create-order.png)
 
 ---
 
-## Lambda Processa Pedido
+## Lambda Process Order
 
-![Lambda Process Order](screenshots/lambda-processa-pedido.png)
+![Lambda Process Order](screenshots/lambda-process-order.png)
 
 ---
 
 ## DynamoDB
 
-![DynamoDB](screenshots/dynamodb-pedidos.png)
-
----
-
-## SQS Queue
-
-![SQS](screenshots/sqs-queue.png)
-
----
-
-## Dead Letter Queue
-
-![DLQ](screenshots/dlq.png)
+![DynamoDB](screenshots/dynamodb.png)
 
 ---
 
 ## CloudWatch Logs
 
-![CloudWatch](screenshots/cloudwatch-logs.png)
-
----
-
-## GitHub Actions
-
-![GitHub Actions](screenshots/github-actions.png)
+![CloudWatch](screenshots/cloudwatch.png)
 
 ---
 
